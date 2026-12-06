@@ -2,6 +2,8 @@
 
 # Paket Card
 
+🇩🇪 Deutsch · [🇬🇧 English](README.en.md)
+
 Home-Assistant-Dashboardkarte für die Paketverfolgung (DHL, Hermes, Amazon und weitere Dienste mit Sensoren „Eingehende Pakete“ / „Zugestellte Pakete“). Pro Paketdienst eine Karte, im Stil der [BfS Strahlung Card](https://github.com/teddybaerd/ha-bfs-strahlung-card) und der [DWD Brandgefahr Card](https://github.com/teddybaerd/ha-dwd-brandgefahr-card).
 
 Entstanden mit Unterstützung von Claude (Anthropic).
@@ -30,6 +32,8 @@ Die optionalen Entitäten werden automatisch erkannt, unabhängig von der Sprach
 Die Karte arbeitet mit allen Integrationen aus [ha-parcel-integrations](https://ha-parcel-integrations.github.io/carriers/), da diese denselben Parcel-Vertrag nutzen (gleiche Statuswerte und Paketfelder). Auch der Sensor „Eingehende Pakete“ des Parcel Aggregators lässt sich verwenden, dann ohne die Zusatzangaben aus `raw` (z. B. Stopps).
 
 ## Installation
+
+[![Open your Home Assistant instance and show the repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=teddybaerd&repository=ha-paket-card&category=plugin)
 
 Über den Marketplace bzw. HACS als benutzerdefiniertes Repository (Kategorie „Dashboard“) hinzufügen: `teddybaerd/ha-paket-card`.
 
