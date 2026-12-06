@@ -63,6 +63,7 @@ entity: sensor.amazon_amazon_de_eingehende_pakete
 | `show_pickup` | `true` | Abholstelle |
 | `show_link` | `true` | Tracking-Link und -Nummer |
 | `show_carrier` | `true` | Versanddienst-Marke (z. B. DPD bei Amazon) |
+| `show_sender` | `true` | Absender bzw. Verkäufer als Titel der Kachel, der Inhalt steht darunter; aus = Inhalt als Titel |
 | `show_raw_status` | `true` | Original-Statustext des Dienstes |
 | `show_updated` | `true` | Zeile „Aktualisiert“ |
 | `show_photo` | `true` | Zustellfoto in „Zuletzt zugestellt“ |

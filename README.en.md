@@ -67,6 +67,7 @@ entity: sensor.amazon_amazon_de_incoming_parcels
 | `show_pickup` | `true` | Pickup point |
 | `show_link` | `true` | Tracking link and number |
 | `show_carrier` | `true` | Shipping carrier badge (e.g. DPD for Amazon) |
+| `show_sender` | `true` | Sender/seller as the tile title with the contents below; off = contents as the title |
 | `show_raw_status` | `true` | Original status text from the carrier |
 | `show_updated` | `true` | "Updated" line |
 | `show_photo` | `true` | Delivery photo in "Recently delivered" |

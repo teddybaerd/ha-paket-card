@@ -3,7 +3,7 @@
  * Paketverfolgung (DHL, Hermes, Amazon ...) im Stil der BfS-Strahlung- und DWD-Brandgefahr-Karten.
  * Liest die Sensoren "Eingehende Pakete" / "Zugestellte Pakete" (Attribut `parcels`).
  */
-const PAKET_CARD_VERSION = '0.3.0';
+const PAKET_CARD_VERSION = '0.4.0';
 
 const PK_STATUS = {
   registered:       { l: 'Angekündigt',   c: '#78909c', t: '#fff',    step: 0, icon: 'mdi:package-variant' },
@@ -47,6 +47,7 @@ const PK_DEFAULTS = {
   show_pickup: true,
   show_link: true,
   show_carrier: true,
+  show_sender: true,
   show_raw_status: true,
   show_updated: true,
   show_photo: true,
@@ -140,14 +141,14 @@ class HaPaketCard extends HTMLElement {
   _name(p) {
     const raw = p.raw || {};
     const it = raw.items || [];
-    const base = p.sender
+    const base = (this._config.show_sender && p.sender)
       || (p.contents ? pkTrunc(p.contents, 70)
         : (it.length ? pkTrunc(String(it[0]).replace(/, Bestellung aufgegeben.*$/, ''), 70) : `${this._config.title}-Paket`));
     return base + (it.length > 1 ? ` (+${it.length - 1} weitere)` : '');
   }
 
   _sub(p) {
-    return p.sender && p.contents ? pkTrunc(p.contents, 80) : '';
+    return this._config.show_sender && p.sender && p.contents ? pkTrunc(p.contents, 80) : '';
   }
 
   _metas(p) {
@@ -390,6 +391,7 @@ const PK_LABELS = {
   show_pickup: 'Abholstelle',
   show_link: 'Tracking-Link und -Nummer',
   show_carrier: 'Versanddienst-Marke (z. B. DPD)',
+  show_sender: 'Absender/Verkäufer als Titel',
   show_raw_status: 'Original-Statustext des Dienstes',
   show_updated: 'Zeile „Aktualisiert“',
   show_photo: 'Zustellfoto',
@@ -422,7 +424,7 @@ class HaPaketCardEditor extends HTMLElement {
         type: 'expandable', name: '', title: 'Anzeige', icon: 'mdi:eye-settings', expanded: true,
         schema: [
           bool('show_pill'), bool('show_refresh'), bool('show_progress'), bool('show_times'),
-          bool('show_pickup'), bool('show_link'), bool('show_carrier'), bool('show_raw_status'), bool('show_updated'),
+          bool('show_pickup'), bool('show_link'), bool('show_carrier'), bool('show_sender'), bool('show_raw_status'), bool('show_updated'),
         ],
       },
       {
