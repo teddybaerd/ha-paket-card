@@ -3,7 +3,7 @@
  * Paketverfolgung (DHL, Hermes, Amazon ...) im Stil der BfS-Strahlung- und DWD-Brandgefahr-Karten.
  * Liest die Sensoren "Eingehende Pakete" / "Zugestellte Pakete" (Attribut `parcels`).
  */
-const PAKET_CARD_VERSION = '0.2.1';
+const PAKET_CARD_VERSION = '0.3.0';
 
 const PK_STATUS = {
   registered:       { l: 'Angekündigt',   c: '#78909c', t: '#fff',    step: 0, icon: 'mdi:package-variant' },
@@ -17,7 +17,26 @@ const PK_STATUS = {
 };
 const PK_PRIO = ['problem', 'out_for_delivery', 'at_pickup_point', 'returning', 'in_transit', 'registered', 'unknown'];
 const PK_IDLE = '#546e7a';
-const PK_SUFFIX = 'eingehende_pakete';
+// Sprachunabhängige Erkennung über den technischen Schlüssel (translation_key) der Entitäten am selben Gerät;
+// Namensendungen (de/en) dienen als Rückfall.
+const PK_GUESS = {
+  incoming: ['eingehende_pakete', 'incoming_parcels'],
+  delivered: ['zugestellte_pakete', 'delivered_parcels'],
+  updated: ['letzte_erfolgreiche_aktualisierung', 'last_successful_update', 'last_update'],
+  refresh: ['aktualisieren', 'refresh'],
+};
+const PK_SKIP_KEYS = ['delivered_parcels', 'awaiting_pickup', 'en_route_to_pickup_point'];
+const PK_SKIP_SUFFIX = ['zugestellte_pakete', 'delivered_parcels', 'abholbereit', 'awaiting_pickup', 'unterwegs_zur_abholstelle', 'en_route_to_pickup_point'];
+
+// Alle Sensoren mit Paketliste (Attribut `parcels`), ohne Zugestellt-/Abholungs-Zähler
+function pkCandidates(hass) {
+  const ent = hass.entities || {};
+  return Object.keys(hass.states).filter((id) => {
+    if (!id.startsWith('sensor.') || !Array.isArray(hass.states[id].attributes.parcels)) return false;
+    if (PK_SKIP_KEYS.includes((ent[id] || {}).translation_key)) return false;
+    return !PK_SKIP_SUFFIX.some((x) => id.endsWith(x));
+  });
+}
 
 // Standardwerte der Anzeige-Optionen (alles an, Historie eingeklappt)
 const PK_DEFAULTS = {
@@ -60,7 +79,7 @@ class HaPaketCard extends HTMLElement {
   }
 
   static getStubConfig(hass) {
-    const e = hass && Object.keys(hass.states).find((k) => k.startsWith('sensor.') && k.endsWith(PK_SUFFIX));
+    const e = hass && pkCandidates(hass)[0];
     return { title: 'Pakete', entity: e || 'sensor.dhl_germany_xxxxxx_eingehende_pakete' };
   }
 
@@ -87,12 +106,29 @@ class HaPaketCard extends HTMLElement {
   _resolve() {
     const c = this._config;
     const st = this._hass.states;
-    const base = c.entity.endsWith(PK_SUFFIX) ? c.entity.slice(0, -PK_SUFFIX.length) : null;
-    const guess = (id) => (id && st[id] ? id : null);
+    const ent = this._hass.entities || {};
+    const me = ent[c.entity];
+    // 1) Geschwister am selben Gerät über den translation_key
+    const sib = (key, domain) => {
+      if (!me || !me.device_id) return null;
+      const f = Object.values(ent).find((x) => x.device_id === me.device_id && x.translation_key === key && x.entity_id.startsWith(domain + '.'));
+      return f ? f.entity_id : null;
+    };
+    // 2) Rückfall: Namensendung des Eingangs-Sensors (deutsch/englisch)
+    let base = null;
+    for (const sfx of PK_GUESS.incoming) if (c.entity.endsWith(sfx)) { base = c.entity.slice(0, -sfx.length); break; }
+    const byName = (key, domain) => {
+      if (!base) return null;
+      for (const sfx of PK_GUESS[key]) {
+        const id = domain === 'button' ? 'button.' + base.slice('sensor.'.length) + sfx : base + sfx;
+        if (st[id]) return id;
+      }
+      return null;
+    };
     return {
-      delivered: c.delivered_entity || (base && guess(base + 'zugestellte_pakete')),
-      updated: c.updated_entity || (base && guess(base + 'letzte_erfolgreiche_aktualisierung')),
-      refresh: c.refresh_entity || (base && guess('button.' + base.slice('sensor.'.length) + 'aktualisieren')),
+      delivered: c.delivered_entity || sib('delivered_parcels', 'sensor') || byName('delivered', 'sensor'),
+      updated: c.updated_entity || sib('last_update', 'sensor') || byName('updated', 'sensor'),
+      refresh: c.refresh_entity || sib('refresh', 'button') || byName('refresh', 'button'),
     };
   }
 
@@ -199,10 +235,12 @@ class HaPaketCard extends HTMLElement {
     const fid = raw.delivery_photo_entity_id;
     const fs = fid && this._hass.states[fid];
     const foto = this._config.show_photo && fs && fs.attributes.entity_picture;
-    return `<div class="kachel done" style="--f:#4caf50">
+    // Echter Status (z. B. Rücksendung beim Absender angekommen), sonst "Zugestellt"
+    const st = PK_STATUS[p.status] || PK_STATUS.delivered;
+    return `<div class="kachel done" style="--f:${st.c}">
       <div class="kopf"><div class="kt"><div class="name">${pkEsc(this._name(p))}</div>
-        <div class="sub">${d ? pkDay(d) + uhr : 'Zugestellt'}${ort ? ' · ' + pkEsc(String(ort).replace(/\.\s*$/, '')) : ''}</div></div>
-        <span class="marke" style="background:#4caf50;color:#fff">Zugestellt</span></div>
+        <div class="sub">${d ? pkDay(d) + uhr : st.l}${ort ? ' · ' + pkEsc(String(ort).replace(/\.\s*$/, '')) : ''}</div></div>
+        <span class="marke" style="background:${st.c};color:${st.t}">${st.l}</span></div>
       ${foto ? `<img class="foto" src="${pkEsc(foto)}" alt="Zustellfoto" loading="lazy">` : ''}
       <div class="fuss">${this._code(p)}</div>
     </div>`;
@@ -374,8 +412,7 @@ class HaPaketCardEditor extends HTMLElement {
   }
 
   _schema() {
-    const ids = Object.keys(this._hass.states);
-    const incoming = ids.filter((k) => k.startsWith('sensor.') && k.endsWith(PK_SUFFIX));
+    const incoming = pkCandidates(this._hass);
     const entitySel = { entity: { domain: 'sensor', ...(incoming.length ? { include_entities: incoming } : {}) } };
     const bool = (name) => ({ name, selector: { boolean: {} } });
     return [

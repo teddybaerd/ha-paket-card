@@ -25,7 +25,9 @@ Eine Integration, die je Paketdienst diese Sensoren liefert (Attribut `parcels` 
 - `sensor.<dienst>_letzte_erfolgreiche_aktualisierung` (optional)
 - `button.<dienst>_aktualisieren` (optional)
 
-Die optionalen Entitäten werden aus dem Namen des Sensors „Eingehende Pakete“ automatisch erkannt.
+Die optionalen Entitäten werden automatisch erkannt, unabhängig von der Sprache: Die Karte sucht sie am selben Gerät über den technischen Schlüssel der Entität (`incoming_parcels`, `delivered_parcels`, `last_update`, `refresh`) und greift sonst auf die Namensendung (deutsch oder englisch) zurück.
+
+Die Karte arbeitet mit allen Integrationen aus [ha-parcel-integrations](https://ha-parcel-integrations.github.io/carriers/), da diese denselben Parcel-Vertrag nutzen (gleiche Statuswerte und Paketfelder). Auch der Sensor „Eingehende Pakete“ des Parcel Aggregators lässt sich verwenden, dann ohne die Zusatzangaben aus `raw` (z. B. Stopps).
 
 ## Installation
 
