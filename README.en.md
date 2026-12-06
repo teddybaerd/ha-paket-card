@@ -8,6 +8,8 @@ Home Assistant dashboard card for parcel tracking (DHL, Hermes, Amazon and other
 
 Created with the help of Claude (Anthropic).
 
+<p align="center"><img src="images/screenshot.png" alt="Paket Card: DHL und Amazon" width="360"></p>
+
 ## Features
 
 - Dark banner with icon, title, subtitle (count, next delivery), status pill and refresh button
