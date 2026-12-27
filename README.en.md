@@ -17,6 +17,7 @@ Created with the help of Claude (Anthropic).
 - Parcel tiles with status badge and progress band (Registered → In transit → Out for delivery → Delivered)
 - Time window, stops until delivery (DHL, Amazon), pickup point, tracking link
 - Collapsible "Recently delivered" list, with delivery photo for Amazon
+- Announced letters with envelope photo (DHL Germany, integration 2.2.0+, letter announcement must be active), collapsed and only shown when letters are announced
 - On narrow cards (phone) the pill moves below the subtitle
 - Visual editor: choose the carrier, show or hide individual parts
 
@@ -60,6 +61,7 @@ entity: sensor.amazon_amazon_de_incoming_parcels
 | `delivered_entity` | automatic | "Delivered parcels" sensor |
 | `updated_entity` | automatic | "Last update" sensor |
 | `refresh_entity` | automatic | "Refresh" button |
+| `letters_entity` | automatic | "Announced letters" sensor (DHL Germany) |
 | `show_pill` | `true` | Status pill (only visible when something is in transit) |
 | `show_refresh` | `true` | Refresh button |
 | `show_progress` | `true` | Progress band |
@@ -71,6 +73,7 @@ entity: sensor.amazon_amazon_de_incoming_parcels
 | `show_raw_status` | `true` | Original status text from the carrier |
 | `show_updated` | `true` | "Updated" line |
 | `show_photo` | `true` | Delivery photo in "Recently delivered" |
+| `show_letters` | `true` | Announced letters |
 | `delivered_history` | `collapsed` | `show`, `collapsed` or `hidden` |
 | `delivered_count` | `0` | Number of delivered parcels shown (0 = all) |
 

@@ -3,7 +3,7 @@
  * Paketverfolgung (DHL, Hermes, Amazon ...) im Stil der BfS-Strahlung- und DWD-Brandgefahr-Karten.
  * Liest die Sensoren "Eingehende Pakete" / "Zugestellte Pakete" (Attribut `parcels`).
  */
-const PAKET_CARD_VERSION = '0.4.0';
+const PAKET_CARD_VERSION = '0.5.0';
 
 const PK_STATUS = {
   registered:       { l: 'Angekündigt',   c: '#78909c', t: '#fff',    step: 0, icon: 'mdi:package-variant' },
@@ -51,6 +51,7 @@ const PK_DEFAULTS = {
   show_raw_status: true,
   show_updated: true,
   show_photo: true,
+  show_letters: true,             // angekündigte Briefe (DHL Briefankündigung)
   delivered_history: 'collapsed', // show | collapsed | hidden
   delivered_count: 0,             // 0 = alle
 };
@@ -77,6 +78,7 @@ class HaPaketCard extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this._sig = '';
     this._open = false;
+    this._lettersOpen = false;
   }
 
   static getStubConfig(hass) {
@@ -130,12 +132,37 @@ class HaPaketCard extends HTMLElement {
       delivered: c.delivered_entity || sib('delivered_parcels', 'sensor') || byName('delivered', 'sensor'),
       updated: c.updated_entity || sib('last_update', 'sensor') || byName('updated', 'sensor'),
       refresh: c.refresh_entity || sib('refresh', 'button') || byName('refresh', 'button'),
+      letters: c.letters_entity || sib('letters', 'sensor'),
     };
   }
 
   _attr(id) {
     const s = id && this._hass && this._hass.states[id];
     return s ? s.attributes.parcels || [] : [];
+  }
+
+  // Angekündigte Briefe samt Umschlagfoto (image-Entität mit derselben Brief-ID)
+  _letters(id) {
+    const s = this._config.show_letters && id && this._hass.states[id];
+    const list = (s && s.attributes.letters) || [];
+    if (!list.length) return [];
+    const images = Object.values(this._hass.states).filter((x) => x.entity_id.startsWith('image.'));
+    return list.map((l) => {
+      const img = images.find((x) => x.attributes.id === l.id);
+      const ok = img && img.state !== 'unavailable';
+      return { ...l, entity_id: ok ? img.entity_id : null, picture: ok ? img.attributes.entity_picture : null };
+    });
+  }
+
+  _letterSection(letters) {
+    const items = letters.map((l) => {
+      const d = pkDate(l.date ? l.date + 'T00:00:00' : null);
+      const foto = l.picture
+        ? `<img class="umschlag" data-entity="${pkEsc(l.entity_id)}" src="${pkEsc(l.picture)}" alt="Umschlagfoto" loading="lazy">`
+        : `<div class="sub">Kein Foto verfügbar</div>`;
+      return `<div class="kachel done" style="--f:#e0c93a"><div class="name">Brief${d ? ' · angekündigt ' + pkDay(d) : ''}</div>${foto}</div>`;
+    }).join('');
+    return `<details class="hist briefe" ${this._lettersOpen ? 'open' : ''}><summary><ha-icon icon="mdi:email-outline"></ha-icon>Angekündigte Briefe <span class="cnt">${letters.length}</span></summary>${items}</details>`;
   }
 
   _name(p) {
@@ -257,12 +284,16 @@ class HaPaketCard extends HTMLElement {
     const total = done.length;
     if (c.delivered_count > 0) done = done.slice(0, c.delivered_count);
     this._parcels = parcels;
+    const letters = this._letters(r.letters);
     const upd = r.updated && this._hass.states[r.updated];
-    const sig = JSON.stringify([c, r, parcels, done, upd && upd.state,
+    const sig = JSON.stringify([c, r, parcels, done, letters, upd && upd.state,
       done.map((p) => { const f = p.raw && p.raw.delivery_photo_entity_id; const s = f && this._hass.states[f]; return s && s.attributes.entity_picture; })]);
     if (sig === this._sig) return;
     this._sig = sig;
-    if (this.shadowRoot.querySelector('details')) this._open = this.shadowRoot.querySelector('details').open;
+    const hist = this.shadowRoot.querySelector('details.zugestellt');
+    if (hist) this._open = hist.open;
+    const brief = this.shadowRoot.querySelector('details.briefe');
+    if (brief) this._lettersOpen = brief.open;
 
     const n = parcels.length;
     const top = PK_PRIO.find((s) => parcels.some((p) => p.status === s));
@@ -278,6 +309,7 @@ class HaPaketCard extends HTMLElement {
       const ganz = pkWholeDay(next.d, next.b);
       sub2 = `Nächste Zustellung ${pkDay(next.d)}${ganz ? '' : ', ' + pkHM(next.d) + ' Uhr'}`;
     }
+    const lt = letters.length ? `${letters.length} ${letters.length === 1 ? 'Brief' : 'Briefe'} angekündigt` : '';
     // Pille nur, wenn etwas unterwegs ist
     const pill = n > 0 && c.show_pill
       ? `<span class="status" style="background:${col};color:${st.t}">${st.l}${n > 1 ? ' · ' + n : ''}</span>` : '';
@@ -289,9 +321,11 @@ class HaPaketCard extends HTMLElement {
     if (n === 0) body += `<div class="leer"><ha-icon icon="mdi:package-variant-closed"></ha-icon><span>Aktuell ist nichts unterwegs.</span></div>`;
     else body += parcels.map((p) => this._tile(p)).join('');
 
+    if (letters.length) body += this._letterSection(letters);
+
     if (done.length && c.delivered_history !== 'hidden') {
       const open = c.delivered_history === 'show' || this._open;
-      body += `<details class="hist" ${open ? 'open' : ''}><summary><ha-icon icon="mdi:check-circle-outline"></ha-icon>Zuletzt zugestellt <span class="cnt">${total}</span></summary>${done.map((p) => this._doneTile(p)).join('')}</details>`;
+      body += `<details class="hist zugestellt" ${open ? 'open' : ''}><summary><ha-icon icon="mdi:check-circle-outline"></ha-icon>Zuletzt zugestellt <span class="cnt">${total}</span></summary>${done.map((p) => this._doneTile(p)).join('')}</details>`;
     }
     let foot = '';
     if (c.show_updated && upd && !['unknown', 'unavailable'].includes(upd.state)) {
@@ -303,12 +337,17 @@ class HaPaketCard extends HTMLElement {
       <ha-card>
         <div class="banner">
           <div class="symbol" style="border-color:${col};color:${col}"><ha-icon icon="${symIcon}"></ha-icon></div>
-          <div class="txt"><div class="titel">${pkEsc(c.title)}</div><div class="unter"><div>${pkEsc(sub)}</div>${sub2 ? `<div>${pkEsc(sub2)}</div>` : ''}</div></div>
+          <div class="txt"><div class="titel">${pkEsc(c.title)}</div><div class="unter"><div>${pkEsc(sub)}</div>${sub2 ? `<div>${pkEsc(sub2)}</div>` : ''}${lt ? `<div>${pkEsc(lt)}</div>` : ''}</div></div>
           ${pill}${refresh}
         </div>
         <div class="strom" style="--s:${col}"></div>
         <div class="body">${body}${foot}</div>
       </ha-card>`;
+
+    // Antippen eines Umschlags öffnet das Foto groß
+    this.shadowRoot.querySelectorAll('.umschlag').forEach((img) => img.addEventListener('click', () => {
+      this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: img.dataset.entity }, bubbles: true, composed: true }));
+    }));
 
     const btn = this.shadowRoot.querySelector('.refresh');
     if (btn) btn.addEventListener('click', () => {
@@ -369,6 +408,8 @@ HaPaketCard.css = `
   .hist[open] summary { margin-bottom: 6px; }
   .hist .kachel { margin-bottom: 8px; }
   .cnt { font-size: 11px; padding: 0 7px; border-radius: 9px; background: rgba(127,127,127,.2); font-weight: 600; }
+  .umschlag { width: 100%; max-width: 320px; border-radius: 8px; cursor: pointer; }
+  .hist.briefe summary ha-icon { color: #e0c93a; }
   .foot { font-size: 11px; color: var(--secondary-text-color); text-align: right; }
   /* Schmale Karten (Handy): Pille unter den Untertitel, Button bleibt oben rechts */
   @container (max-width: 420px) {
@@ -395,6 +436,8 @@ const PK_LABELS = {
   show_raw_status: 'Original-Statustext des Dienstes',
   show_updated: 'Zeile „Aktualisiert“',
   show_photo: 'Zustellfoto',
+  show_letters: 'Angekündigte Briefe (DHL)',
+  letters_entity: 'Sensor „Angekündigte Briefe“',
   delivered_history: 'Zuletzt zugestellt',
   delivered_count: 'Anzahl zugestellter Pakete (0 = alle)',
   delivered_entity: 'Sensor „Zugestellte Pakete“',
@@ -424,7 +467,7 @@ class HaPaketCardEditor extends HTMLElement {
         type: 'expandable', name: '', title: 'Anzeige', icon: 'mdi:eye-settings', expanded: true,
         schema: [
           bool('show_pill'), bool('show_refresh'), bool('show_progress'), bool('show_times'),
-          bool('show_pickup'), bool('show_link'), bool('show_carrier'), bool('show_sender'), bool('show_raw_status'), bool('show_updated'),
+          bool('show_pickup'), bool('show_link'), bool('show_carrier'), bool('show_sender'), bool('show_raw_status'), bool('show_updated'), bool('show_letters'),
         ],
       },
       {
@@ -448,6 +491,7 @@ class HaPaketCardEditor extends HTMLElement {
           { name: 'delivered_entity', selector: { entity: { domain: 'sensor' } } },
           { name: 'updated_entity', selector: { entity: { domain: 'sensor' } } },
           { name: 'refresh_entity', selector: { entity: { domain: 'button' } } },
+          { name: 'letters_entity', selector: { entity: { domain: 'sensor' } } },
         ],
       },
     ];

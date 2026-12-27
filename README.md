@@ -17,6 +17,7 @@ Entstanden mit Unterstützung von Claude (Anthropic).
 - Paketkacheln mit Statusmarke und Fortschrittsband (Angekündigt → Unterwegs → Zustellung → Zugestellt)
 - Zeitfenster, Stopps bis zur Zustellung (DHL, Amazon), Abholstelle, Tracking-Link
 - Einklappbare Liste „Zuletzt zugestellt“, bei Amazon mit Zustellfoto
+- Angekündigte Briefe mit Umschlagfoto (DHL Deutschland ab Integration 2.2.0, Briefankündigung muss aktiv sein), eingeklappt und nur sichtbar, wenn Briefe angekündigt sind
 - Auf schmalen Karten (Handy) rutscht die Pille unter den Untertitel
 - Visueller Editor: Paketdienst wählen, Bestandteile ein- und ausblenden
 
@@ -56,6 +57,7 @@ entity: sensor.amazon_amazon_de_eingehende_pakete
 | `delivered_entity` | automatisch | Sensor „Zugestellte Pakete“ |
 | `updated_entity` | automatisch | Sensor „Letzte Aktualisierung“ |
 | `refresh_entity` | automatisch | Button „Aktualisieren“ |
+| `letters_entity` | automatisch | Sensor „Angekündigte Briefe“ (DHL Deutschland) |
 | `show_pill` | `true` | Statuspille (nur sichtbar, wenn etwas unterwegs ist) |
 | `show_refresh` | `true` | Aktualisieren-Button |
 | `show_progress` | `true` | Fortschrittsband |
@@ -67,6 +69,7 @@ entity: sensor.amazon_amazon_de_eingehende_pakete
 | `show_raw_status` | `true` | Original-Statustext des Dienstes |
 | `show_updated` | `true` | Zeile „Aktualisiert“ |
 | `show_photo` | `true` | Zustellfoto in „Zuletzt zugestellt“ |
+| `show_letters` | `true` | Angekündigte Briefe |
 | `delivered_history` | `collapsed` | `show`, `collapsed` oder `hidden` |
 | `delivered_count` | `0` | Anzahl angezeigter zugestellter Pakete (0 = alle) |
 
